@@ -299,6 +299,15 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, onValue, set, push, get, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
+        const firebaseConfig = { databaseURL: "https://name-1f7fc-default-rtdb.asia-southeast1.firebasedatabase.app/" };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        const EASYSLIP_API_KEY = "63494f99-49b9-4866-9363-07bc4abc3fd0";
+        let sessionUser = localStorage.getItem('sakay_session_id') || null;
+        let sessionRole = localStorage.getItem('sakay_session_role') || "user";
+        let activeFilter = 'all';
+
         const SystemEngine = (() => {
             const Utils = {
                 toast: (msg, icon = 'info') => {
@@ -335,15 +344,6 @@
             };
             return { Utils, Store };
         })();
-
-        const firebaseConfig = { databaseURL: "https://name-1f7fc-default-rtdb.asia-southeast1.firebasedatabase.app/" };
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
-
-        const EASYSLIP_API_KEY = "63494f99-49b9-4866-9363-07bc4abc3fd0";
-        let sessionUser = localStorage.getItem('sakay_session_id') || null;
-        let sessionRole = localStorage.getItem('sakay_session_role') || "user";
-        let activeFilter = 'all';
 
         window.showPage = (targetId) => {
             document.querySelectorAll('.content-page').forEach(p => p.classList.remove('active'));
@@ -461,69 +461,84 @@
             }
         };
 
-       window.processTopup = async () => {
-    const file = document.getElementById('slip-input-file').files[0];
-    if(!file) return;
+        window.processTopup = async () => {
+            const file = document.getElementById('slip-input-file').files[0];
+            if(!file) return;
 
-    Swal.fire({ title: 'กำลังตรวจสอบสลิป...', didOpen: () => Swal.showLoading() });
+            Swal.fire({ title: 'กำลังตรวจสอบสลิป...', didOpen: () => Swal.showLoading() });
 
-    try {
-        const formData = new FormData();
-        formData.append('image', file);
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
 
-        // --- ขั้นตอนที่ 1: ลองตรวจแบบ Bank ก่อน ---
-        let res = await fetch('https://api.easyslip.com/v2/verify/bank', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${EASYSLIP_API_KEY}` },
-            body: formData
-        });
-        let result = await res.json();
+                let res = await fetch('https://api.easyslip.com/v2/verify/bank', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${EASYSLIP_API_KEY}` },
+                    body: formData
+                });
+                let result = await res.json();
 
-        // --- ขั้นตอนที่ 2: ถ้า Bank ไม่ผ่าน ลองตรวจแบบ Any (หรือสแกนทั่วไป) ---
-        if (!result.success) {
-            console.log("ไม่ใช่สลิปธนาคาร กำลังลองตรวจสอบแบบทั่วไป...");
-            res = await fetch('https://api.easyslip.com/v2/verify/any', {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${EASYSLIP_API_KEY}` },
-                body: formData
-            });
-            result = await res.json();
-        }
+                if (!result.success) {
+                    res = await fetch('https://api.easyslip.com/v2/verify/any', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${EASYSLIP_API_KEY}` },
+                        body: formData
+                    });
+                    result = await res.json();
+                }
 
-        // --- ขั้นตอนที่ 3: ตรวจสอบผลลัพธ์สุดท้าย ---
-        if(result.success) {
-            const transRef = result.data.transRef;
-            const amount = result.data.amountInSlip;
+                if(result.success) {
+                    const transRef = result.data.transRef;
+                    const amount = result.data.amountInSlip;
+                    const blackListSnap = await get(ref(db, `used_slips/${transRef}`));
+                    if(blackListSnap.exists()) return Swal.fire('สลิปซ้ำ!', 'สลิปนี้ถูกใช้งานไปแล้ว', 'error');
 
-            const blackListSnap = await get(ref(db, `used_slips/${transRef}`));
-            if(blackListSnap.exists()) {
-                return Swal.fire('สลิปซ้ำ!', 'สลิปนี้ถูกใช้งานไปแล้ว', 'error');
+                    const uRef = ref(db, `users/${sessionUser}`);
+                    const userSnap = await get(uRef);
+                    const newCredit = (userSnap.val().credit || 0) + amount;
+
+                    const finalUpdate = {};
+                    finalUpdate[`users/${sessionUser}/credit`] = newCredit;
+                    finalUpdate[`used_slips/${transRef}`] = {
+                        user: sessionUser,
+                        amount: amount,
+                        date: new Date().toLocaleString('th-TH')
+                    };
+
+                    await update(ref(db), finalUpdate);
+                    Swal.fire('สำเร็จ!', `เติมเงิน ฿${amount} เรียบร้อย`, 'success').then(() => location.reload());
+                } else {
+                    Swal.fire('ไม่สำเร็จ', 'ระบบไม่รองรับสลิปนี้ หรือสลิปไม่ถูกต้อง', 'error');
+                }
+            } catch (e) {
+                Swal.fire('Error', 'เกิดข้อผิดพลาดในการเชื่อมต่อ API', 'error');
             }
+        };
 
-            const uRef = ref(db, `users/${sessionUser}`);
-            const userSnap = await get(uRef);
-            const newCredit = (userSnap.val().credit || 0) + amount;
+        window.adminPublishItem = async () => {
+            const name = document.getElementById('adm-p-name').value;
+            const price = parseFloat(document.getElementById('adm-p-price').value);
+            const cat = document.getElementById('adm-p-cat').value;
+            const img = document.getElementById('adm-p-img').value;
+            const gid = document.getElementById('adm-p-uid').value;
+            const gps = document.getElementById('adm-p-ups').value;
 
-            const finalUpdate = {};
-            finalUpdate[`users/${sessionUser}/credit`] = newCredit;
-            finalUpdate[`used_slips/${transRef}`] = {
-                user: sessionUser,
-                amount: amount,
-                date: new Date().toLocaleString('th-TH')
-            };
+            if(!name || !price || !gid || !gps) return Swal.fire('เตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน', 'warning');
 
-            await update(ref(db), finalUpdate);
-            Swal.fire('สำเร็จ!', `เติมเงิน ฿${amount} เรียบร้อย`, 'success').then(() => location.reload());
-
-        } else {
-            // ถ้าทั้งสองแบบไม่ผ่าน
-            Swal.fire('ไม่สำเร็จ', 'ระบบไม่รองรับสลิปนี้ หรือสลิปไม่ถูกต้อง', 'error');
-        }
-    } catch (e) {
-        console.error(e);
-        Swal.fire('Error', 'เกิดข้อผิดพลาดในการเชื่อมต่อ API', 'error');
-    }
-};
+            const newAccRef = push(ref(db, 'accounts'));
+            await set(newAccRef, {
+                name: name,
+                price: price,
+                category: cat,
+                images: img || 'https://via.placeholder.com/300x200',
+                gameID: gid,
+                gamePass: gps,
+                status: 'available'
+            });
+            Swal.fire('สำเร็จ', 'ลงขายสินค้าเรียบร้อยแล้ว', 'success').then(() => {
+                location.reload();
+            });
+        };
 
         window.onload = () => {
             SystemEngine.Store.init();
