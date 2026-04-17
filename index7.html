@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE SAKAY SHOP | Ultimate Premium Store</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root { 
+            --primary-bg: #0b0114; 
+            --container-bg: rgba(26, 6, 45, 0.95); 
+            --accent-gold: #d4af37; 
+            --light-gold: #ffecb3;
+            --dark-gold: #aa8a2e;
+            --gold-gradient: linear-gradient(135deg, #fbf5b7 0%, #d4af37 50%, #aa8a2e 100%);
+            --success-green: #00ff00; 
+            --danger-red: #ff4444; 
+            --glass-effect: rgba(255, 255, 255, 0.05);
+            --base-transition: all 0.3s ease-in-out;
+        }
+
+        body { 
+            font-family: 'Kanit', sans-serif; 
+            background: var(--primary-bg); 
+            color: #ffffff; 
+            margin: 0; 
+            padding: 0;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0b0114; }
+        ::-webkit-scrollbar-thumb { background: var(--accent-gold); border-radius: 10px; }
+
+        .navbar { 
+            background: rgba(0, 0, 0, 0.95); 
+            padding: 15px 30px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            position: sticky; 
+            top: 0; 
+            z-index: 9999; 
+            border-bottom: 2px solid var(--accent-gold); 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        .brand-logo { 
+            font-family: 'Orbitron', sans-serif;
+            background: var(--gold-gradient); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            font-weight: 800; 
+            font-size: 28px; 
+            cursor: pointer; 
+            letter-spacing: 2px;
+        }
+
+        .nav-actions { display: flex; align-items: center; gap: 20px; }
+        .nav-link { color: var(--accent-gold); font-weight: 600; cursor: pointer; transition: 0.3s; text-decoration: none; }
+        .nav-link:hover { text-shadow: 0 0 10px var(--accent-gold); }
+
+        .content-page { display: none; padding: 40px 20px; max-width: 1200px; margin: 0 auto; min-height: 80vh; } 
+        .content-page.active { display: block; animation: appFadeIn 0.5s ease-out forwards; }
+
+        @keyframes appFadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 30px; }
+        
+        .item-card { 
+            background: var(--container-bg); 
+            border-radius: 20px; 
+            padding: 20px; 
+            border: 1px solid rgba(212, 175, 55, 0.1); 
+            transition: var(--base-transition);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        .item-card:hover { transform: translateY(-8px); border-color: var(--accent-gold); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        .item-thumbnail { 
+            width: 100%; 
+            height: 200px; 
+            object-fit: cover; 
+            border-radius: 12px; 
+            margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-action { 
+            background: var(--gold-gradient); 
+            color: #000; 
+            border: none; 
+            padding: 14px; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            font-weight: 700; 
+            width: 100%; 
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+        .btn-action:hover:not(:disabled) { transform: scale(1.02); filter: brightness(1.1); }
+        .btn-action:disabled { background: #333; color: #777; cursor: not-allowed; }
+
+        .form-panel { 
+            max-width: 450px; 
+            margin: 50px auto; 
+            background: var(--container-bg); 
+            padding: 40px; 
+            border-radius: 25px; 
+            border: 1px solid rgba(212, 175, 55, 0.3); 
+            text-align: center; 
+        }
+
+        .input-ctrl { 
+            width: 100%; padding: 14px; margin-bottom: 20px; border-radius: 10px; 
+            border: 1px solid rgba(212, 175, 55, 0.2); background: rgba(0,0,0,0.4); 
+            color: #fff; box-sizing: border-box; font-family: 'Kanit';
+        }
+
+        .cat-nav-wrapper { background: rgba(0, 0, 0, 0.3); padding: 20px 0; margin-bottom: 20px; border-radius: 15px; }
+        .cat-list { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+        
+        .btn-category { 
+            background: rgba(255,255,255,0.05); 
+            border: 1px solid rgba(212, 175, 55, 0.2); 
+            color: #fff; padding: 10px 24px; border-radius: 50px; 
+            cursor: pointer; transition: 0.3s;
+        }
+        .btn-category.active { background: var(--gold-gradient); color: #000; border-color: transparent; font-weight: 600; }
+
+        .log-entry { 
+            background: rgba(255, 255, 255, 0.03); 
+            border-radius: 15px; padding: 15px; margin-bottom: 15px; 
+            border-left: 4px solid var(--accent-gold); 
+        }
+
+        #preview-box { width: 100%; max-height: 250px; object-fit: contain; margin: 15px 0; border-radius: 10px; border: 1px dashed var(--accent-gold); display: none; }
+        
+        .badge-sold {
+            position: absolute; top: 10px; right: 10px; background: var(--danger-red);
+            color: white; padding: 5px 15px; border-radius: 8px; font-weight: bold; font-size: 12px;
+        }
+
+        .contact-section {
+            margin-top: 50px; text-align: center; padding: 30px; 
+            background: var(--container-bg); border-radius: 20px; 
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+        .contact-list { display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+        .contact-card {
+            background: rgba(255, 255, 255, 0.05); padding: 15px 25px; border-radius: 12px;
+            text-decoration: none; color: #fff; display: flex; align-items: center; gap: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1); transition: 0.3s; min-width: 180px; justify-content: center;
+        }
+        .contact-card:hover { background: rgba(212, 175, 55, 0.1); border-color: var(--accent-gold); transform: translateY(-5px); }
+
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10000;
+        }
+        .sakay-toast {
+            background: rgba(0,0,0,0.9);
+            border-left: 4px solid var(--accent-gold);
+            color: white;
+            padding: 15px 25px;
+            margin-top: 10px;
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            animation: toastIn 0.3s ease-out;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        @keyframes toastIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <nav class="navbar">
+        <div class="brand-logo" onclick="window.showPage('homePage')">SAKAY SHOP</div>
+        <div class="nav-actions">
+            <a class="nav-link" onclick="window.showPage('homePage')"><i class="fa-solid fa-house"></i> หน้าแรก</a>
+            <a id="user-link" class="nav-link" style="display:none;" onclick="window.showPage('historyPage')"><i class="fa-solid fa-user-circle"></i> บัญชีของฉัน</a>
+            <a id="admin-link" class="nav-link" style="display:none; color: var(--danger-red);" onclick="window.showPage('adminPage')"><i class="fa-solid fa-shield-halved"></i> แอดมิน</a>
+            <button id="auth-btn-top" class="btn-action" style="width:auto; padding:8px 20px;" onclick="window.showPage('authPage')">เข้าสู่ระบบ</button>
+            <button id="logout-btn" class="nav-link" style="display:none; background:none; border:none;" onclick="window.handleLogout()">ออกจากระบบ</button>
+        </div>
+    </nav>
+
+    <main id="homePage" class="content-page active">
+        <div class="cat-nav-wrapper">
+            <div class="cat-list">
+                <button class="btn-category active" onclick="window.filterBy('all', this)">🛒 ทั้งหมด</button>
+                <button class="btn-category" onclick="window.filterBy('gem', this)">💎 ไก่เจม</button>
+                <button class="btn-category" onclick="window.filterBy('fruit', this)">🍎 ไก่ผล</button>
+                <button class="btn-category" onclick="window.filterBy('max', this)">⚔️ เวลตัน</button>
+            </div>
+        </div>
+        <div id="items-container" class="items-grid"></div>
+
+        <div class="contact-section">
+            <h3 style="color: var(--accent-gold); font-family: 'Orbitron'; margin: 0;">CONTACT CHANNELS</h3>
+            <div class="contact-list">
+                <a href="https://www.tiktok.com/@rvnarakraknarv?is_from_webapp=1&sender_device=pc" target="_blank" class="contact-card">
+                    <i class="fa-brands fa-tiktok"></i>
+                    <span>TikTok</span>
+                </a>
+                <a href="https://discord.gg/35hFMvry" target="_blank" class="contact-card">
+                    <i class="fa-brands fa-discord" style="color: #5865F2;"></i>
+                    <span>Discord Community</span>
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <section id="authPage" class="content-page">
+        <div class="form-panel" id="login-box">
+            <h2 style="color: var(--accent-gold); font-family: 'Orbitron';">LOGIN</h2>
+            <input type="text" id="log-user" class="input-ctrl" placeholder="ชื่อผู้ใช้งาน">
+            <input type="password" id="log-pass" class="input-ctrl" placeholder="รหัสผ่าน">
+            <button class="btn-action" onclick="window.handleAuth('login')">เข้าสู่ระบบ</button>
+            <p style="margin-top:20px; color:#888;">ยังไม่มีบัญชี? <span onclick="window.toggleAuth('reg')" style="color:var(--accent-gold); cursor:pointer;">สมัครสมาชิกที่นี่</span></p>
+        </div>
+        <div class="form-panel" id="reg-box" style="display:none;">
+            <h2 style="color: var(--accent-gold); font-family: 'Orbitron';">REGISTER</h2>
+            <input type="text" id="reg-user" class="input-ctrl" placeholder="ชื่อผู้ใช้งาน">
+            <input type="password" id="reg-pass" class="input-ctrl" placeholder="รหัสผ่าน">
+            <button class="btn-action" onclick="window.handleAuth('reg')">สร้างบัญชีใหม่</button>
+            <p style="margin-top:20px; color:#888;" onclick="window.toggleAuth('login')">← กลับไปหน้าล็อกอิน</p>
+        </div>
+    </section>
+
+    <section id="historyPage" class="content-page">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;">
+            <div class="form-panel" style="margin:0; width:100%; text-align: left; box-sizing: border-box;">
+                <h3 id="user-display-name" style="margin-top:0;">-</h3>
+                <div style="background: rgba(0,0,0,0.3); padding: 20px; border-radius: 15px; border: 1px solid var(--accent-gold); margin-bottom: 25px;">
+                    <small>เครดิตคงเหลือ</small>
+                    <h1 style="color:var(--success-green); margin:10px 0;">฿ <span id="user-credit-val">0.00</span></h1>
+                </div>
+                
+                <h4 style="color:var(--accent-gold);"><i class="fa-solid fa-wallet"></i> เติมเงินอัตโนมัติ (EasySlip)</h4>
+                <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; border: 1px solid rgba(212, 175, 55, 0.3); margin-bottom: 15px;">
+                    <p style="font-size: 14px; margin: 0 0 5px 0;">✅ <b>โอนได้ทั้ง:</b> พร้อมเพย์ และ วอเล็ท</p>
+                    <p style="font-size: 14px; margin: 0 0 5px 0;">👤 <b>ชื่อ บช.:</b> นาย เอกรินทร์ บุญกำเหนิด</p>
+                    <p style="font-size: 16px; margin: 0; color: var(--accent-gold); font-weight: bold;">📱 <b>เบอร์:</b> 064 819 8964</p>
+                </div>
+
+                <input type="file" id="slip-input-file" accept="image/*" onchange="window.handleSlipPreview(this)" style="font-size:12px;">
+                <img id="preview-box">
+                <button id="btn-submit-topup" class="btn-action" style="margin-top:10px;" onclick="window.processTopup()" disabled>ตรวจสอบสลิป</button>
+            </div>
+
+            <div style="background: var(--container-bg); padding: 30px; border-radius: 25px; border: 1px solid rgba(255,255,255,0.05);">
+                <div id="user-purchase-list"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="adminPage" class="content-page">
+        <div class="form-panel" style="max-width: 600px; text-align:left;">
+            <h2 style="color:var(--danger-red); font-family:'Orbitron';">ADMIN PANEL</h2>
+            <label>ชื่อสินค้า</label>
+            <input type="text" id="adm-p-name" class="input-ctrl" placeholder="เช่น ไก่ตัน 6 หมัด">
+            <label>ราคา (บาท)</label>
+            <input type="number" id="adm-p-price" class="input-ctrl" placeholder="50">
+            <label>หมวดหมู่</label>
+            <select id="adm-p-cat" class="input-ctrl">
+                <option value="gem">ไก่เจม</option>
+                <option value="fruit">ไก่ผล</option>
+                <option value="max">เวลตัน</option>
+            </select>
+            <label>รูปภาพ (URL)</label>
+            <input type="text" id="adm-p-img" class="input-ctrl" placeholder="https://...">
+            <label>ไอดีเกม / พาสเวิร์ด (สำหรับส่งให้ลูกค้า)</label>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="adm-p-uid" class="input-ctrl" placeholder="Username">
+                <input type="text" id="adm-p-ups" class="input-ctrl" placeholder="Password">
+            </div>
+            <button class="btn-action" onclick="window.adminPublishItem()">ลงขายสินค้าทันที</button>
+        </div>
+    </section>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, onValue, set, push, get, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = { databaseURL: "https://name-1f7fc-default-rtdb.asia-southeast1.firebasedatabase.app/" };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        const EASYSLIP_API_KEY = "63494f99-49b9-4866-9363-07bc4abc3fd0";
+        let sessionUser = localStorage.getItem('sakay_session_id') || null;
+        let sessionRole = localStorage.getItem('sakay_session_role') || "user";
+        let activeFilter = 'all';
+
+        const SystemEngine = (() => {
+            const Utils = {
+                toast: (msg, icon = 'info') => {
+                    const container = document.getElementById('toast-container');
+                    const el = document.createElement('div');
+                    el.className = 'sakay-toast';
+                    el.innerHTML = `<i class="fa-solid fa-${icon}"></i> <span>${msg}</span>`;
+                    container.appendChild(el);
+                    setTimeout(() => {
+                        el.style.opacity = '0';
+                        el.style.transform = 'translateX(20px)';
+                        el.style.transition = '0.3s';
+                        setTimeout(() => el.remove(), 300);
+                    }, 4000);
+                }
+            };
+            const Store = {
+                init: () => {
+                    console.log("%c[SAKAY V9] SYSTEM ONLINE", "color:#d4af37; font-weight:bold;");
+                    setInterval(() => {
+                        if(Math.random() > 0.85) {
+                            const players = ['SakayPlayer', 'Gamer77', 'InwZa007', 'ProMax', 'DarkSide'];
+                            const name = players[Math.floor(Math.random() * players.length)];
+                            Utils.toast(`${name} เพิ่งทำการซื้อสินค้า!`, 'shopping-bag');
+                        }
+                    }, 12000);
+                    document.addEventListener('contextmenu', e => e.preventDefault());
+                    document.onkeydown = function(e) {
+                        if(e.keyCode == 123) return false;
+                        if(e.ctrlKey && e.shiftKey && (e.keyCode == 'I'.charCodeAt(0) || e.keyCode == 'C'.charCodeAt(0) || e.keyCode == 'J'.charCodeAt(0))) return false;
+                        if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
+                    }
+                }
+            };
+            return { Utils, Store };
+        })();
+
+        window.showPage = (targetId) => {
+            document.querySelectorAll('.content-page').forEach(p => p.classList.remove('active'));
+            document.getElementById(targetId).classList.add('active');
+            window.scrollTo(0,0);
+        };
+
+        window.toggleAuth = (mode) => {
+            document.getElementById('login-box').style.display = (mode === 'login' ? 'block' : 'none');
+            document.getElementById('reg-box').style.display = (mode === 'reg' ? 'block' : 'none');
+        };
+
+        window.handleLogout = () => { localStorage.clear(); location.reload(); };
+
+        window.filterBy = (cat, btn) => {
+            activeFilter = cat;
+            document.querySelectorAll('.btn-category').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderProductGrid();
+        };
+
+        const renderProductGrid = () => {
+            onValue(ref(db, 'accounts'), (snap) => {
+                const grid = document.getElementById('items-container');
+                grid.innerHTML = "";
+                snap.forEach(child => {
+                    const data = child.val();
+                    if(activeFilter !== 'all' && data.category !== activeFilter) return;
+                    const isSold = data.status === 'sold';
+                    grid.insertAdjacentHTML('beforeend', `
+                        <div class="item-card">
+                            ${isSold ? '<div class="badge-sold">ขายแล้ว</div>' : ''}
+                            <img src="${data.images || 'https://via.placeholder.com/300x200'}" class="item-thumbnail">
+                            <h3 style="margin:0 0 10px 0; font-size:18px;">${data.name}</h3>
+                            <div style="flex-grow:1; font-size:22px; color:var(--accent-gold); font-weight:700; margin-bottom:15px;">฿${data.price}</div>
+                            <button class="btn-action" onclick="window.initPurchase('${child.key}', ${data.price})" ${isSold ? 'disabled' : ''}>
+                                ${isSold ? '<i class="fa-solid fa-xmark"></i> ขายแล้ว' : '<i class="fa-solid fa-cart-shopping"></i> ซื้อสินค้า'}
+                            </button>
+                        </div>`);
+                });
+            });
+        };
+
+        window.initPurchase = async (key, price) => {
+            if(!sessionUser) {
+                SystemEngine.Utils.toast('กรุณาเข้าสู่ระบบก่อนซื้อสินค้า', 'exclamation-triangle');
+                return window.showPage('authPage');
+            }
+            const uSnap = await get(ref(db, `users/${sessionUser}`));
+            const bal = uSnap.val().credit || 0;
+            if(bal < price) return Swal.fire('เครดิตไม่พอ', 'กรุณาเติมเงินก่อนทำรายการ', 'warning');
+
+            Swal.fire({
+                title: 'ยืนยันการซื้อ?',
+                text: `คุณกำลังจะซื้อสินค้าในราคา ฿${price}`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#d4af37',
+                confirmButtonText: 'ตกลง, ซื้อเลย',
+                cancelButtonText: 'ยกเลิก'
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    const pRef = ref(db, `accounts/${key}`);
+                    const pSnap = await get(pRef);
+                    if(pSnap.val().status === 'sold') return Swal.fire('ขออภัย', 'สินค้านี้เพิ่งถูกขายไป', 'error');
+
+                    const updates = {};
+                    updates[`users/${sessionUser}/credit`] = bal - price;
+                    updates[`accounts/${key}/status`] = 'sold';
+                    await update(ref(db), updates);
+                    await push(ref(db, `history/${sessionUser}`), {
+                        product: pSnap.val().name,
+                        cost: price,
+                        time: new Date().toLocaleString('th-TH'),
+                        u: pSnap.val().gameID,
+                        p: pSnap.val().gamePass
+                    });
+                    SystemEngine.Utils.toast('ซื้อสินค้าสำเร็จ!', 'check-circle');
+                    Swal.fire('สำเร็จ!', 'ซื้อสินค้าเรียบร้อย ตรวจสอบไอดีได้ที่หน้าบัญชี', 'success');
+                }
+            });
+        };
+
+        window.handleAuth = async (mode) => {
+            const u = document.getElementById(mode==='login'?'log-user':'reg-user').value.trim().toLowerCase();
+            const p = document.getElementById(mode==='login'?'log-pass':'reg-pass').value;
+            if(!u || !p) return Swal.fire('ข้อมูลไม่ครบ', 'กรุณากรอก Username และ Password', 'error');
+            const snap = await get(ref(db, `users/${u}`));
+            if(mode==='login') {
+                if(snap.exists() && snap.val().password === p) {
+                    localStorage.setItem('sakay_session_id', u);
+                    localStorage.setItem('sakay_session_role', snap.val().role);
+                    location.reload();
+                } else Swal.fire('ผิดพลาด', 'ไอดีหรือรหัสผ่านไม่ถูกต้อง', 'error');
+            } else {
+                if(snap.exists()) return Swal.fire('มีผู้ใช้นี้แล้ว', 'ชื่อนี้ถูกใช้ไปแล้วครับ', 'warning');
+                await set(ref(db, `users/${u}`), { password: p, credit: 0, role: 'user' });
+                localStorage.setItem('sakay_session_id', u);
+                localStorage.setItem('sakay_session_role', 'user');
+                location.reload();
+            }
+        };
+
+        window.handleSlipPreview = (input) => {
+            const preview = document.getElementById('preview-box');
+            const btn = document.getElementById('btn-submit-topup');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    btn.disabled = false;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        };
+
+        window.processTopup = async () => {
+            const file = document.getElementById('slip-input-file').files[0];
+            if(!file) return;
+
+            Swal.fire({ title: 'กำลังตรวจสอบสลิป...', didOpen: () => Swal.showLoading() });
+
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                let res = await fetch('https://api.easyslip.com/v2/verify/bank', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${EASYSLIP_API_KEY}` },
+                    body: formData
+                });
+                let result = await res.json();
+
+                if (!result.success) {
+                    res = await fetch('https://api.easyslip.com/v2/verify/any', {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${EASYSLIP_API_KEY}` },
+                        body: formData
+                    });
+                    result = await res.json();
+                }
+
+                if(result.success) {
+                    const transRef = result.data.transRef;
+                    const amount = result.data.amountInSlip;
+                    const blackListSnap = await get(ref(db, `used_slips/${transRef}`));
+                    if(blackListSnap.exists()) return Swal.fire('สลิปซ้ำ!', 'สลิปนี้ถูกใช้งานไปแล้ว', 'error');
+
+                    const uRef = ref(db, `users/${sessionUser}`);
+                    const userSnap = await get(uRef);
+                    const newCredit = (userSnap.val().credit || 0) + amount;
+
+                    const finalUpdate = {};
+                    finalUpdate[`users/${sessionUser}/credit`] = newCredit;
+                    finalUpdate[`used_slips/${transRef}`] = {
+                        user: sessionUser,
+                        amount: amount,
+                        date: new Date().toLocaleString('th-TH')
+                    };
+
+                    await update(ref(db), finalUpdate);
+                    Swal.fire('สำเร็จ!', `เติมเงิน ฿${amount} เรียบร้อย`, 'success').then(() => location.reload());
+                } else {
+                    Swal.fire('ไม่สำเร็จ', 'ระบบไม่รองรับสลิปนี้ หรือสลิปไม่ถูกต้อง', 'error');
+                }
+            } catch (e) {
+                Swal.fire('Error', 'เกิดข้อผิดพลาดในการเชื่อมต่อ API', 'error');
+            }
+        };
+
+        window.adminPublishItem = async () => {
+            const name = document.getElementById('adm-p-name').value;
+            const price = parseFloat(document.getElementById('adm-p-price').value);
+            const cat = document.getElementById('adm-p-cat').value;
+            const img = document.getElementById('adm-p-img').value;
+            const gid = document.getElementById('adm-p-uid').value;
+            const gps = document.getElementById('adm-p-ups').value;
+
+            if(!name || !price || !gid || !gps) return Swal.fire('เตือน', 'กรุณากรอกข้อมูลให้ครบถ้วน', 'warning');
+
+            const newAccRef = push(ref(db, 'accounts'));
+            await set(newAccRef, {
+                name: name,
+                price: price,
+                category: cat,
+                images: img || 'https://via.placeholder.com/300x200',
+                gameID: gid,
+                gamePass: gps,
+                status: 'available'
+            });
+            Swal.fire('สำเร็จ', 'ลงขายสินค้าเรียบร้อยแล้ว', 'success').then(() => {
+                location.reload();
+            });
+        };
+
+        window.onload = () => {
+            SystemEngine.Store.init();
+            renderProductGrid();
+            if(sessionUser) {
+                document.getElementById('auth-btn-top').style.display = 'none';
+                document.getElementById('logout-btn').style.display = 'block';
+                document.getElementById('user-link').style.display = 'block';
+                document.getElementById('user-display-name').innerHTML = `<i class="fa-solid fa-circle-user"></i> ${sessionUser.toUpperCase()}`;
+                if(sessionRole === 'admin') document.getElementById('admin-link').style.display = 'block';
+                onValue(ref(db, `users/${sessionUser}/credit`), s => {
+                    document.getElementById('user-credit-val').innerText = (s.val() || 0).toFixed(2);
+                });
+                onValue(ref(db, `history/${sessionUser}`), s => {
+                    const list = document.getElementById('user-purchase-list');
+                    list.innerHTML = "<h2 style='color:var(--accent-gold); margin-top:0;'><i class='fa-solid fa-history'></i> ประวัติการซื้อ</h2>";
+                    if(!s.exists()) list.innerHTML += "<p style='color:#666;'>ยังไม่มีข้อมูลการซื้อ</p>";
+                    s.forEach(h => {
+                        const d = h.val();
+                        list.insertAdjacentHTML('afterbegin', `
+                            <div class="log-entry">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <b style="color:var(--accent-gold); font-size:16px;">${d.product}</b>
+                                    <span style="color:var(--success-green); font-weight:bold;">฿${d.cost}</span>
+                                </div>
+                                <small style="color:#777;">ซื้อเมื่อ: ${d.time}</small>
+                                <div style="background:#000; padding:12px; margin-top:10px; border-radius:8px; border:1px solid #333;">
+                                    <code style="color:#fff; font-size:14px;">ID: ${d.u}</code><br>
+                                    <code style="color:#fff; font-size:14px;">PASS: ${d.p}</code>
+                                </div>
+                            </div>`);
+                    });
+                });
+            }
+        };
+    </script>
+</body>
+</html>
